@@ -8,7 +8,7 @@
 A complete open-world browser game in one static file. No build, no dependencies, no external requests.
 
 ## Play
-Open `index.html` in any modern browser (desktop or mobile).
+Open `game/index.html` in any modern browser (desktop or mobile).
 
 - **Move:** WASD / arrows / on-screen joystick · **Run:** Shift
 - **Attack:** Space / ATK · **Interact:** E / USE · **Map:** M
