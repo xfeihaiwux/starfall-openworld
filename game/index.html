@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Starfall Archipelago — Keeper of Nine Beacons</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#07111f;font-family:system-ui;color:#fff}canvas{display:block;width:100%;height:100%;touch-action:none}#hud{position:fixed;inset:0;pointer-events:none}.card{position:absolute;background:rgba(5,15,30,.72);border:1px solid #ffffff33;border-radius:14px;padding:10px 14px;backdrop-filter:blur(6px)}#top{top:12px;left:12px}#quest{top:12px;right:12px;max-width:300px;text-align:right}#msg{left:50%;bottom:86px;transform:translateX(-50%);text-align:center;max-width:88vw}#bar{width:190px;height:10px;background:#0008;border-radius:99px;overflow:hidden}#hp{height:100%;background:linear-gradient(90deg,#ff5d73,#ffb86b);width:100%}#joy{position:absolute;left:22px;bottom:22px;width:104px;height:104px;border-radius:50%;background:#ffffff18;border:1px solid #fff5;pointer-events:auto}#knob{position:absolute;left:34px;top:34px;width:36px;height:36px;border-radius:50%;background:#fffb}.btn{position:absolute;right:24px;bottom:28px;width:68px;height:68px;border-radius:50%;border:1px solid #fff7;background:#ffb86bcc;color:#221;font-weight:800;pointer-events:auto}#act{right:104px;bottom:18px;width:56px;height:56px;background:#7ee8fabf}@media(max-width:640px){#quest{display:none}}</style></head>
+<body><canvas id="c"></canvas><div id="hud"><div class="card" id="top"><b>✦ Starfall Archipelago</b><div id="bar"><div id="hp"></div></div><span id="stats"></span></div><div class="card" id="quest"></div><div class="card" id="msg">WASD / joystick move · Shift run · Space attack · E interact · M map</div><div id="joy"><div id="knob"></div></div><button class="btn" id="act">USE</button><button class="btn" id="atk">ATK</button></div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');let W,H;function rs(){W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio}addEventListener('resize',rs);rs();
+const WORLD={w:3600,h:2600};let seed=20261225;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const biomes=[{n:'Ember Coast',c:'#e8b06a'},{n:'Verdant Vale',c:'#58a65c'},{n:'Mistwood',c:'#2f7d5b'},{n:'Frostmere',c:'#bfe7f2'},{n:'Sunspire Desert',c:'#e6cf7a'}];
+const places=[['Port Lumen',420,2050,'⚓'],['Verdant Village',1050,1500,'🏡'],['Mistwood Shrine',1750,900,'⛩'],['Frostmere Keep',2850,520,'🏰'],['Sunspire Oasis',2750,1950,'🌴'],['Starfall Crater',1800,1350,'☄']].map(a=>({n:a[0],x:a[1],y:a[2],i:a[3]}));
+const beacons=places.concat([['North Beacon',700,420,'🔥'],['East Beacon',3250,1200,'🔥'],['South Beacon',1500,2280,'🔥']]).map((p,i)=>({x:p.x+90,y:p.y-70,on:false,id:i}));
+const trees=[],rocks=[],shards=[],npcs=[],foes=[];
+for(let i=0;i<650;i++)trees.push({x:rnd()*WORLD.w,y:rnd()*WORLD.h,s:14+rnd()*26,t:rnd()});
+for(let i=0;i<180;i++)rocks.push({x:rnd()*WORLD.w,y:rnd()*WORLD.h,s:10+rnd()*24});
+for(let i=0;i<60;i++)shards.push({x:120+rnd()*(WORLD.w-240),y:120+rnd()*(WORLD.h-240),got:false});
+const lines=['The beacons went dark when the star fell.','Bring me 5 shards and I will mend your cloak.','Slimes fear a bright blade. Press Space!','Follow the minimap stars, Keeper.','At night the archipelago sings.'];
+places.forEach((p,i)=>npcs.push({x:p.x+50,y:p.y+55,n:['Mara','Fen','Sister Io','Captain Bram','Zahra','Old Comet'][i],line:lines[i%lines.length]}));
+for(let i=0;i<42;i++)foes.push({x:200+rnd()*3200,y:200+rnd()*2200,hp:3,vx:0,vy:0,ph:rnd()*9});
+let P={x:420,y:1980,hp:100,lv:1,xp:0,shards:0,face:1,atk:0};try{const s=JSON.parse(localStorage.starfall||'null');if(s)P={...P,...s}}catch(e){}
+let keys={},joy={x:0,y:0},t=0,map=false,msgT=0;
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key===' ')attack();if(e.key.toLowerCase()==='e')interact();if(e.key.toLowerCase()==='m')map=!map});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+function say(s){document.getElementById('msg').textContent=s;msgT=420}
+function attack(){if(P.atk>0)return;P.atk=16;foes.forEach(f=>{if(Math.hypot(f.x-P.x,f.y-P.y)<95){f.hp--;f.x+=P.face*36;if(f.hp<=0){f.x=-9999;P.xp+=20;P.shards++;say('Slime defeated! +1 shard, +20 XP');level()}}})}
+function level(){if(P.xp>=P.lv*100){P.xp-=P.lv*100;P.lv++;P.hp=100;say('Level up! You are level '+P.lv)}}
+function interact(){let b=beacons.find(b=>!b.on&&Math.hypot(b.x-P.x,b.y-P.y)<95);if(b){if(P.shards>=2){P.shards-=2;b.on=true;P.xp+=50;say('Beacon lit! '+beacons.filter(z=>z.on).length+'/9');level();if(beacons.every(z=>z.on))say('🏆 All nine beacons burn again. The archipelago is saved!')}else say('This beacon needs 2 star shards.')}else{let n=npcs.find(n=>Math.hypot(n.x-P.x,n.y-P.y)<85);if(n)say(n.n+': “'+n.line+'”');else say('Explore! Follow ★ on the minimap.')}}
+document.getElementById('atk').onclick=attack;document.getElementById('act').onclick=interact;
+const joyEl=document.getElementById('joy'),knob=document.getElementById('knob');let jid=null;
+joyEl.addEventListener('pointerdown',e=>{jid=e.pointerId;joyEl.setPointerCapture(jid)});joyEl.addEventListener('pointermove',e=>{if(e.pointerId!==jid)return;let r=joyEl.getBoundingClientRect(),dx=e.clientX-r.left-52,dy=e.clientY-r.top-52,d=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy={x:Math.cos(a)*d/38,y:Math.sin(a)*d/38};knob.style.transform=`translate(${joy.x*34}px,${joy.y*34}px)`});
+const jend=()=>{jid=null;joy={x:0,y:0};knob.style.transform=''};joyEl.addEventListener('pointerup',jend);joyEl.addEventListener('pointercancel',jend);
+function biomeAt(px,py){if(py<650)return 3;if(px>2400&&py>1500)return 4;if(px<900&&py>1600)return 0;if(px>1300&&px<2400&&py<1400)return 2;return 1}
+function draw(){
+ t++;let sp=(keys.shift?5.4:3.4);let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;let m=Math.hypot(dx,dy);if(m>0){dx/=Math.max(1,m);dy/=Math.max(1,m);P.x=Math.max(40,Math.min(WORLD.w-40,P.x+dx*sp));P.y=Math.max(40,Math.min(WORLD.h-40,P.y+dy*sp));if(dx)P.face=Math.sign(dx)}
+ if(P.atk>0)P.atk--;if(msgT>0)msgT--;
+ shards.forEach(s=>{if(!s.got&&Math.hypot(s.x-P.x,s.y-P.y)<42){s.got=true;P.shards++;P.xp+=5;say('✦ Star shard collected ('+P.shards+')');level()}});
+ foes.forEach(f=>{if(f.x<0)return;let d=Math.hypot(P.x-f.x,P.y-f.y);if(d<260&&d>38){f.x+=(P.x-f.x)/d*1.15;f.y+=(P.y-f.y)/d*1.15}if(d<40&&t%45===0){P.hp-=6;say('Ouch! Fight back with Space / ATK');if(P.hp<=0){P.hp=100;P.x=420;P.y=1980;say('You wake at Port Lumen…')}}});
+ if(t%300===0)localStorage.starfall=JSON.stringify(P);
+ let camX=Math.max(0,Math.min(WORLD.w-W/devicePixelRatio,P.x-W/devicePixelRatio/2)),camY=Math.max(0,Math.min(WORLD.h-H/devicePixelRatio,P.y-H/devicePixelRatio/2));
+ x.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+ // terrain tiles
+ let vw=W/devicePixelRatio,vh=H/devicePixelRatio;
+ for(let gy=Math.floor(camY/180)*180;gy<camY+vh+180;gy+=180)for(let gx=Math.floor(camX/180)*180;gx<camX+vw+180;gx+=180){x.fillStyle=biomes[biomeAt(gx,gy)].c;x.fillRect(gx-camX,gy-camY,181,181)}
+ // water border + river
+ x.fillStyle='#2b7bbb';x.fillRect(-camX,-camY,WORLD.w,54);x.fillRect(-camX,WORLD.h-54-camY,WORLD.w,54);x.fillRect(-camX,-camY,54,WORLD.h);x.fillRect(WORLD.w-54-camX,-camY,54,WORLD.h);
+ x.strokeStyle='#4db3e8';x.lineWidth=54;x.beginPath();x.moveTo(0-camX,900-camY);x.bezierCurveTo(1100-camX,700-camY,2100-camX,1500-camY,WORLD.w-camX,1100-camY);x.stroke();
+ // paths between places
+ x.strokeStyle='#d9c08a';x.lineWidth=18;x.beginPath();places.forEach((p,i)=>i?x.lineTo(p.x-camX,p.y-camY):x.moveTo(p.x-camX,p.y-camY));x.stroke();
+ const vis=o=>o.x>camX-90&&o.x<camX+vw+90&&o.y>camY-90&&o.y<camY+vh+90;
+ rocks.filter(vis).forEach(r=>{x.fillStyle='#8b93a1';x.beginPath();x.arc(r.x-camX,r.y-camY,r.s,0,7);x.fill()});
+ trees.filter(vis).forEach(tr=>{x.fillStyle='#6b4423';x.fillRect(tr.x-camX-3,tr.y-camY,6,16);x.fillStyle=tr.t>.8?'#e88bb0':'#1e6b3a';x.beginPath();x.arc(tr.x-camX,tr.y-camY-12,tr.s,0,7);x.fill()});
+ places.forEach(p=>{x.font='44px serif';x.textAlign='center';x.fillText(p.i,p.x-camX,p.y-camY);x.font='bold 15px system-ui';x.fillStyle='#fff';x.strokeStyle='#000a';x.lineWidth=4;x.strokeText(p.n,p.x-camX,p.y-camY+34);x.fillText(p.n,p.x-camX,p.y-camY+34)});
+ beacons.forEach(b=>{let g=x.createRadialGradient(b.x-camX,b.y-camY,2,b.x-camX,b.y-camY,b.on?130:45);g.addColorStop(0,b.on?'#ffd76baa':'#ffffff33');g.addColorStop(1,'transparent');x.fillStyle=g;x.beginPath();x.arc(b.x-camX,b.y-camY,b.on?130:45,0,7);x.fill();x.font='36px serif';x.fillText(b.on?'🔥':'🗼',b.x-camX,b.y-camY)});
+ shards.filter(s=>!s.got&&vis(s)).forEach(s=>{x.font='24px serif';x.fillText('✦',s.x-camX,s.y-camY+Math.sin(t/12+s.x)*4)});
+ npcs.forEach(n=>{x.font='30px serif';x.fillText('🧑',n.x-camX,n.y-camY);x.font='12px system-ui';x.fillStyle='#fff';x.fillText(n.n,n.x-camX,n.y-camY+24)});
+ foes.filter(vis).forEach(f=>{x.font='34px serif';x.fillText('🟢',f.x-camX,f.y-camY+Math.sin(t/8+f.ph)*4)});
+ // player
+ x.save();x.translate(P.x-camX,P.y-camY);x.scale(P.face,1);x.font='40px serif';x.textAlign='center';x.fillText('🧙',0,8);if(P.atk>0){x.strokeStyle='#fff';x.lineWidth=5;x.beginPath();x.arc(24,0,42,-1,1);x.stroke()}x.restore();
+ // day/night
+ let night=(Math.sin(t/3600)+1)/2;x.fillStyle=`rgba(4,8,40,${night*.42})`;x.fillRect(0,0,vw,vh);
+ if(night>.65){x.fillStyle='#fff';for(let i=0;i<70;i++)x.fillRect((i*173)%vw,(i*97)%(vh*.5),2,2)}
+ // minimap
+ let mw=map?Math.min(vw*.82,640):190,mh=mw*WORLD.h/WORLD.w,mx=vw-mw-14,my=vh-mh-14;x.fillStyle='#07111fd9';x.fillRect(mx,my,mw,mh);x.strokeStyle='#fff8';x.strokeRect(mx,my,mw,mh);
+ beacons.forEach(b=>{x.fillStyle=b.on?'#ffd76b':'#fff';x.font='13px serif';x.fillText('★',mx+b.x/WORLD.w*mw,my+b.y/WORLD.h*mh)});x.fillStyle='#ff5d73';x.beginPath();x.arc(mx+P.x/WORLD.w*mw,my+P.y/WORLD.h*mh,5,0,7);x.fill();
+ let lit=beacons.filter(b=>b.on).length;
+ document.getElementById('hp').style.width=P.hp+'%';
+ document.getElementById('stats').textContent=` Lv ${P.lv} · ✦ ${P.shards} · 🔥 ${lit}/9 · ${biomes[biomeAt(P.x,P.y)].n}`;
+ document.getElementById('quest').innerHTML=`<b>Quest: Keeper of Nine Beacons</b><br>Collect shards, light beacons (2 ✦ each).<br>${lit===9?'🏆 Archipelago saved!':'Next ★ on minimap · E to interact'}`;
+ requestAnimationFrame(draw)}
+window.__starfall={WORLD,places,beacons,shards,foes,get player(){return P},attack,interact};
+draw();
+</script></body></html>
